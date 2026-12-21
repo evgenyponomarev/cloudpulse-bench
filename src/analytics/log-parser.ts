@@ -7,7 +7,7 @@ export interface ParsedLogStats {
 
 export function parseLogStream(ndjson: string): ParsedLogStats {
   const rawLines = ndjson.split("\n");
-  const latencies: number[] = [];
+  const latencies = new Map<number, number>();
   let totalRequests = 0;
   let errorCount = 0;
   const byRoute: Record<string, number> = {};
@@ -23,18 +23,26 @@ export function parseLogStream(ndjson: string): ParsedLogStats {
     } else {
       Object.defineProperty(byRoute, rec.route, { value: 1, writable: true, enumerable: true, configurable: true });
     }
-    latencies.push(rec.latencyMs);
+    latencies.set(rec.latencyMs, (latencies.get(rec.latencyMs) ?? 0) + 1);
   }
 
-  if (latencies.length === 0) {
+  if (totalRequests === 0) {
     return { totalRequests: 0, errorCount: 0, byRoute: {}, p95LatencyMs: 0 };
   }
-  latencies.sort((a, b) => a - b);
-  const idx = Math.max(0, Math.ceil(0.95 * latencies.length) - 1);
+  const rank = Math.ceil(0.95 * totalRequests);
+  let count = 0;
+  let p95LatencyMs = 0;
+  for (const latency of [...latencies.keys()].sort((a, b) => a - b)) {
+    count += latencies.get(latency)!;
+    if (count >= rank) {
+      p95LatencyMs = latency;
+      break;
+    }
+  }
   return {
     totalRequests,
     errorCount,
     byRoute,
-    p95LatencyMs: latencies[idx]
+    p95LatencyMs
   };
 }
