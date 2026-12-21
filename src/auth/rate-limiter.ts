@@ -10,11 +10,12 @@ export class SlidingWindowRateLimiter {
   constructor(
     private readonly limit: number,
     private readonly windowMs: number
-  ) {}
+  ) {
+    if (!Number.isInteger(limit) || limit < 1) throw new RangeError("limit must be a positive integer");
+  }
 
   check(subjectKey: string, nowMs: number): RateLimitResult {
     const cutoff = nowMs - this.windowMs;
-<<<<<<< HEAD
     const prev = this.hits.get(subjectKey) ?? [];
     const active = prev.filter((ts) => ts > cutoff);
     if (active.length >= this.limit) {
@@ -26,11 +27,5 @@ export class SlidingWindowRateLimiter {
     active.push(nowMs);
     this.hits.set(subjectKey, active);
     return { allowed: true, remaining: this.limit - active.length, retryAfterMs: 0 };
-=======
-    const active = this.hits.get(subjectKey) ?? [];
-    active.push(nowMs);
-    this.hits.set(subjectKey, active);
-    return { allowed: active.length <= this.limit, remaining: Math.max(0, this.limit - active.length), retryAfterMs: 1000 };
->>>>>>> origin/legacy-fixed-counter
   }
 }

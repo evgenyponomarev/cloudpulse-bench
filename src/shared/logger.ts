@@ -1,4 +1,4 @@
-import { legacyMd5 } from "../legacy/md5-signature.js";
+import { sha256Hex } from "./crypto.js";
 
 export interface AuditEntry {
   actorId: string;
@@ -8,5 +8,5 @@ export interface AuditEntry {
 }
 
 export function signAuditEntry(entry: AuditEntry): string {
-  return legacyMd5(`${entry.actorId}|${entry.action}|${entry.targetId}|${entry.timestampMs}`);
+  return sha256Hex(`${entry.actorId}|${entry.action}|${entry.targetId}|${entry.timestampMs}`);
 }

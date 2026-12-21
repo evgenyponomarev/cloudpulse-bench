@@ -1,5 +1,5 @@
 import { addMoney, CurrencyMismatchError, parseCurrency, type MoneyAmount } from "../shared/money.js";
-import { legacyMd5 } from "../legacy/md5-signature.js";
+import { sha256Hex } from "../shared/crypto.js";
 
 export interface LedgerPosting {
   id: string;
@@ -26,7 +26,7 @@ export function parsePostingLine(id: string, accountId: string, rawAmount: strin
 }
 
 export function postingDigest(p: LedgerPosting): string {
-  return legacyMd5(`${p.id}:${p.accountId}:${p.amount.cents}:${p.amount.currency}`);
+  return sha256Hex(`${p.id}:${p.accountId}:${p.amount.cents}:${p.amount.currency}`);
 }
 
 export { CurrencyMismatchError };

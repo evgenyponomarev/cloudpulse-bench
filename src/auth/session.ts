@@ -31,12 +31,8 @@ export class SessionStore {
   validate(sessionId: string, nowMs: number): SessionRecord | null {
     const rec = this.sessions.get(sessionId);
     if (!rec) return null;
-<<<<<<< HEAD
     if (rec.revokedAtMs !== null) return null;
     if (nowMs >= rec.expiresAtMs) return null;
     return rec;
-=======
-    return rec;
->>>>>>> origin/skip-expiry
   }
 }

@@ -8,8 +8,6 @@ export interface HttpResponseLike {
 
 export type TransportFn = (url: string, headers: Record<string, string>, body: string) => Promise<HttpResponseLike>;
 
-// BUG (Task 2): Does not re-validate redirect target URLs with assertSafeOutboundUrl, and leaks Authorization /
-// X-Internal-Token / Cookie headers onto cross-origin redirect targets!
 export async function dispatchWebhook(
   initialUrl: string,
   headers: Record<string, string>,
@@ -23,10 +21,16 @@ export async function dispatchWebhook(
   for (let hop = 0; hop <= maxRedirects; hop++) {
     const res = await transport(current.toString(), activeHeaders, body);
     if (res.status >= 300 && res.status < 400) {
-      const loc = res.headers.location || res.headers.Location;
+      const loc = Object.entries(res.headers).find(([name]) => name.toLowerCase() === "location")?.[1];
       if (!loc) return { finalUrl: current.toString(), response: res };
       if (hop === maxRedirects) throw new Error("Too many webhook redirects");
-      current = new URL(loc, current);
+      const target = assertSafeOutboundUrl(new URL(loc, current).toString());
+      if (target.origin !== current.origin) {
+        activeHeaders = Object.fromEntries(Object.entries(activeHeaders).filter(([name]) =>
+          !["authorization", "x-internal-token", "cookie"].includes(name.toLowerCase())
+        ));
+      }
+      current = target;
       continue;
     }
     return { finalUrl: current.toString(), response: res };

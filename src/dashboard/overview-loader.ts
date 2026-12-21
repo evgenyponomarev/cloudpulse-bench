@@ -17,16 +17,19 @@ export interface TeamOverview {
   totalSpendCents: number;
 }
 
-// BUG (Task 4): Sequential N+1 getMember() calls + does not deduplicate repeated memberIds or run batch calls in parallel!
 export async function loadTeamOverview(memberIds: string[], client: DirectoryClient): Promise<TeamOverview> {
   const rows: MemberOverviewRow[] = [];
   let totalRequests = 0;
   let totalSpendCents = 0;
 
-  const usageMap = await client.getUsageBatch(memberIds);
+  const uniqueIds = [...new Set(memberIds)];
+  const [members, usageMap] = await Promise.all([
+    client.getMembersBatch(uniqueIds),
+    client.getUsageBatch(uniqueIds)
+  ]);
 
-  for (const id of memberIds) {
-    const profile = await client.getMember(id);
+  for (const id of uniqueIds) {
+    const profile = members.get(id);
     if (!profile || !profile.active) continue;
     const usage = usageMap.get(id) ?? {
       memberId: id,

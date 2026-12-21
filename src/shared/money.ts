@@ -7,9 +7,7 @@ export class CurrencyMismatchError extends Error {
   }
 }
 
-// BUG (Task 1): MoneyAmount is not exported, parseCurrency truncates via parseInt instead of Math.round(dollars * 100),
-// and addMoney ignores currency mismatch!
-interface MoneyAmount {
+export interface MoneyAmount {
   cents: number;
   currency: IsoCurrency;
 }
@@ -20,14 +18,14 @@ const SYMBOLS: Record<string, IsoCurrency> = {
   "£": "GBP"
 };
 
-export function parseCurrencyValue(raw: string, fallbackCurrency: IsoCurrency = "USD"): MoneyAmount {
+export function parseCurrency(raw: string, fallbackCurrency: IsoCurrency = "USD"): MoneyAmount {
   const trimmed = raw.trim();
   if (!trimmed) throw new Error("Empty money value");
   const sym = SYMBOLS[trimmed[0]];
   if (sym) {
     const num = Number(trimmed.slice(1).trim());
     if (!Number.isFinite(num)) throw new Error(`Invalid money number: ${raw}`);
-    return { cents: parseInt(String(num * 100), 10), currency: sym };
+    return { cents: Math.round(num * 100), currency: sym };
   }
   const parts = trimmed.split(/\s+/);
   const num = Number(parts[0]);
@@ -36,10 +34,13 @@ export function parseCurrencyValue(raw: string, fallbackCurrency: IsoCurrency = 
   if (cur !== "USD" && cur !== "EUR" && cur !== "GBP") {
     throw new Error(`Unsupported currency: ${cur}`);
   }
-  return { cents: parseInt(String(num * 100), 10), currency: cur };
+  return { cents: Math.round(num * 100), currency: cur };
 }
 
+export const parseCurrencyValue = parseCurrency;
+
 export function addMoney(a: MoneyAmount, b: MoneyAmount): MoneyAmount {
+  if (a.currency !== b.currency) throw new CurrencyMismatchError(a.currency, b.currency);
   return { cents: a.cents + b.cents, currency: a.currency };
 }
 

@@ -31,9 +31,17 @@ export interface InvoiceV2 {
 
 export class InvoiceStore {
   private invoices = new Map<string, InvoiceV2>();
+  private appliedEvents = new Map<string, { event: InvoiceEvent; invoice: InvoiceV2 }>();
 
-  // BUG (Task 3): Does not deduplicate by idempotencyKey or throw IdempotencyConflictError on mismatched amountCents/kind!
   applyEvent(event: InvoiceEvent): InvoiceV2 {
+    const applied = this.appliedEvents.get(event.idempotencyKey);
+    if (applied) {
+      if (applied.event.invoiceId !== event.invoiceId || applied.event.kind !== event.kind ||
+          applied.event.amountCents !== event.amountCents) {
+        throw new IdempotencyConflictError(event.idempotencyKey);
+      }
+      return applied.invoice;
+    }
     if (event.amountCents < 0) throw new Error("amountCents must be non-negative");
     let inv = this.invoices.get(event.invoiceId);
     if (!inv) {
@@ -47,13 +55,15 @@ export class InvoiceStore {
       };
       this.invoices.set(event.invoiceId, inv);
     }
-    inv.events.push(event);
+    const storedEvent = { ...event };
+    inv.events.push(storedEvent);
     if (event.kind === "charge") {
       inv.subtotalCents += event.amountCents;
     } else {
       inv.refundedCents += event.amountCents;
     }
     inv.netCents = inv.subtotalCents - inv.refundedCents;
+    this.appliedEvents.set(event.idempotencyKey, { event: { ...storedEvent }, invoice: inv });
     return inv;
   }
 
@@ -62,14 +72,14 @@ export class InvoiceStore {
   }
 }
 
-// BUG (Task 3): Stub leaves refundedCents = 0 and netCents = subtotalCents instead of computing from v1 events!
 export function migrateV1ToV2(v1: InvoiceV1): InvoiceV2 {
+  const refundedCents = v1.events.reduce((sum, event) => sum + (event.kind === "refund" ? event.amountCents : 0), 0);
   return {
     schemaVersion: 2,
     invoiceId: v1.invoiceId,
     subtotalCents: v1.subtotalCents,
-    refundedCents: 0,
-    netCents: v1.subtotalCents,
+    refundedCents,
+    netCents: v1.subtotalCents - refundedCents,
     events: [...v1.events]
   };
 }
