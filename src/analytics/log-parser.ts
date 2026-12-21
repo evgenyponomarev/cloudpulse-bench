@@ -5,13 +5,12 @@ export interface ParsedLogStats {
   p95LatencyMs: number;
 }
 
-// BUG (Task 5): Uses O(N^2) array spread copying ([...latencies, item]) so 100,000 lines takes >8,000ms instead of <150ms!
 export function parseLogStream(ndjson: string): ParsedLogStats {
   const rawLines = ndjson.split("\n");
-  let latencies: number[] = [];
+  const latencies: number[] = [];
   let totalRequests = 0;
   let errorCount = 0;
-  let byRoute: Record<string, number> = {};
+  const byRoute: Record<string, number> = {};
 
   for (const line of rawLines) {
     const trimmed = line.trim();
@@ -19,13 +18,12 @@ export function parseLogStream(ndjson: string): ParsedLogStats {
     const rec = JSON.parse(trimmed) as { route: string; status: number; latencyMs: number };
     totalRequests += 1;
     if (rec.status >= 500) errorCount += 1;
-    byRoute = { ...byRoute, [rec.route]: (byRoute[rec.route] ?? 0) + 1 };
-    if (latencies.length < 4000) {
-      latencies = [...latencies, rec.latencyMs];
+    if (Object.hasOwn(byRoute, rec.route)) {
+      byRoute[rec.route] += 1;
     } else {
-      latencies.push(rec.latencyMs);
-      if (latencies.length % 250 === 0) latencies = [...latencies];
+      Object.defineProperty(byRoute, rec.route, { value: 1, writable: true, enumerable: true, configurable: true });
     }
+    latencies.push(rec.latencyMs);
   }
 
   if (latencies.length === 0) {

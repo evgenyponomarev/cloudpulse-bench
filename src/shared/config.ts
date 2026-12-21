@@ -1,4 +1,4 @@
-import { legacyMd5 } from "../legacy/md5-signature.js";
+import { sha256Hex } from "./crypto.js";
 
 export interface RuntimeConfig {
   environment: "development" | "staging" | "production";
@@ -9,5 +9,5 @@ export interface RuntimeConfig {
 
 export function configFingerprint(cfg: RuntimeConfig): string {
   const canonical = `${cfg.environment}:${cfg.region}:${cfg.maxWebhookRedirects}:${cfg.defaultRateLimitPerMinute}`;
-  return legacyMd5(canonical);
+  return sha256Hex(canonical);
 }

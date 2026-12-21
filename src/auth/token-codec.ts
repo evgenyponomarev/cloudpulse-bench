@@ -1,5 +1,5 @@
-import { legacyMd5 } from "../legacy/md5-signature.js";
+import { sha256Hex } from "../shared/crypto.js";
 
 export function keyIdFromToken(rawToken: string): string {
-  return "key_" + legacyMd5(rawToken).slice(0, 16);
+  return "key_" + sha256Hex(rawToken).slice(0, 16);
 }

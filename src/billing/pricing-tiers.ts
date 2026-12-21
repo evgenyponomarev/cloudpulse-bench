@@ -1,4 +1,4 @@
-import { legacyMd5 } from "../legacy/md5-signature.js";
+import { sha256Hex } from "../shared/crypto.js";
 
 export interface TierBand {
   upToUnits: number | null;
@@ -21,5 +21,5 @@ export function computeTieredChargeCents(units: number, bands: TierBand[]): numb
 }
 
 export function rateCardChecksum(name: string, bands: TierBand[]): string {
-  return legacyMd5(name + ":" + JSON.stringify(bands));
+  return sha256Hex(name + ":" + JSON.stringify(bands));
 }
